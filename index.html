@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>IceByte0X · 0DAY RUSH Arcade</title>
+  <meta name="description" content="IceByte0X Mario-style 8-bit Security Researcher Mini-Arcade — 0DAY RUSH" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-arcade: "Press Start 2P", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --bg: #faf4e4;
+      --surface: #fffdf8;
+      --surface-strong: #fffdf8;
+      --surface-soft: #fff8e7;
+      --text: #1f170f;
+      --text-muted: #6b5742;
+      --border-arcade: #3a2c1c;
+      --gold-300: #fde047;
+      --gold-500: #f59e0b;
+      --gold-600: #b45309;
+      --pipe-500: #22c55e;
+      --pipe-700: #15803d;
+      --red-500: #ef4444;
+      --red-700: #b91c1c;
+      --arcade-shadow: 0 5px 0 rgba(58, 44, 28, 0.25);
+      --arcade-shadow-strong: 0 6px 0 #3a2c1c;
+    }
+    [data-theme="dark"] {
+      --bg: #0c1026;
+      --surface: #141938;
+      --surface-strong: #181f46;
+      --surface-soft: #1e2756;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-arcade: #f59e0b;
+      --arcade-shadow: 0 5px 0 #050712;
+      --arcade-shadow-strong: 0 6px 0 #050712;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Mario Kingdom Ambient Backdrop */
+    .mario-sky-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, #5cc8ff 0%, #bae6fd 38%, #faf4e4 78%);
+      transition: background 0.3s ease;
+    }
+    [data-theme="dark"] .mario-sky-bg {
+      background: linear-gradient(180deg, #070a1b 0%, #111738 55%, #0c1026 100%);
+    }
+    .bg-cloud {
+      position: absolute;
+      opacity: 0.92;
+      animation: drift linear infinite;
+    }
+    [data-theme="dark"] .bg-cloud { opacity: 0.08; }
+    .bg-cloud.c1 { top: 38px; left: -120px; width: 112px; animation-duration: 38s; }
+    .bg-cloud.c2 { top: 96px; left: -140px; width: 92px; animation-duration: 52s; animation-delay: -18s; }
+    .bg-cloud.c3 { top: 58px; left: -100px; width: 84px; animation-duration: 45s; animation-delay: -31s; }
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 260px)); }
+    }
+
+    .bg-brick-floor {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 22px;
+      z-index: 0;
+      pointer-events: none;
+      border-top: 4px solid #22c55e;
+      background:
+        repeating-linear-gradient(90deg, #c2410c 0 30px, #7c2d12 30px 33px);
+    }
+    [data-theme="dark"] .bg-brick-floor {
+      border-top-color: #f59e0b;
+      background:
+        repeating-linear-gradient(90deg, #1e293b 0 30px, #0f172a 30px 33px);
+    }
+
+    /* Main Container */
+    .shell {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top Arcade Navigation Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 3px solid var(--border-arcade);
+      box-shadow: var(--arcade-shadow);
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      border: 2.5px solid #78350f;
+      box-shadow: 0 3px 0 #78350f;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: var(--font-arcade);
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Tactile Arcade Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      border: 2.5px solid var(--border-arcade);
+      background: var(--surface-soft);
+      color: var(--text);
+      box-shadow: 0 3px 0 var(--border-arcade);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      user-select: none;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-arcade); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+    .btn-gold {
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      color: #451a03;
+      border-color: #78350f;
+      box-shadow: 0 4px 0 #78350f;
+    }
+    .btn-gold:active { box-shadow: 0 1px 0 #78350f; }
+    .btn-pipe {
+      background: linear-gradient(180deg, #4ade80, #16a34a);
+      color: #052e16;
+      border-color: #14532d;
+      box-shadow: 0 4px 0 #14532d;
+    }
+    .btn-pipe:active { box-shadow: 0 1px 0 #14532d; }
+
+    /* Main Arcade Cabinet Card */
+    .arcade-card {
+      border-radius: 20px;
+      background: var(--surface);
+      border: 3px solid var(--border-arcade);
+      box-shadow: var(--arcade-shadow-strong);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .game-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .game-head-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .game-head-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fecaca, #ef4444);
+      border: 2.5px solid #7f1d1d;
+      box-shadow: 0 3px 0 #7f1d1d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .game-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1.5px solid;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-gold { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .badge-green { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .badge-blue { background: #e0f2fe; border-color: #0284c7; color: #075985; }
+    [data-theme="dark"] .badge-gold { background: #451a03; color: #fde047; }
+    [data-theme="dark"] .badge-green { background: #052e16; color: #4ade80; }
+    [data-theme="dark"] .badge-blue { background: #0c4a6e; color: #7dd3fc; }
+
+    /* Scoreboard HUD Strip */
+    .game-hud-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #141933;
+      color: #f8fafc;
+      border: 2.5px solid #3a2c1c;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+      font-variant-numeric: tabular-nums;
+    }
+    [data-theme="dark"] .game-hud-strip { border-color: #f59e0b; }
+    .gh-cell { display: flex; flex-direction: column; gap: 4px; }
+    .gh-label {
+      font-family: var(--font-arcade);
+      font-size: 8px;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+    }
+    .gh-val {
+      font-family: var(--font-arcade);
+      font-size: 12.5px;
+      color: #f8fafc;
+    }
+    .gh-gold { color: #fde047; }
+    .gh-green { color: #4ade80; }
+    .gh-val.star-active {
+      color: #fde047;
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.9);
+    }
+
+    /* Pixel Stage Canvas */
+    .game-stage-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid var(--border-arcade);
+      box-shadow: var(--arcade-shadow-strong);
+      background: #5cc8ff;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    [data-theme="dark"] .game-stage-wrap { background: #0c1026; }
+    #coinRushCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 760 / 300;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 10;
+    }
+    .game-overlay.hidden { display: none; }
+    .game-overlay-card {
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+      padding: 18px 22px;
+      border-radius: 18px;
+      background: var(--surface-strong);
+      color: var(--text);
+      border: 2.5px solid var(--border-arcade);
+      box-shadow: 0 6px 0 rgba(58, 44, 28, 0.32), 0 18px 36px rgba(0, 0, 0, 0.35);
+    }
+    .game-ov-eyebrow {
+      font-family: var(--font-arcade);
+      font-size: 9px;
+      color: var(--gold-600);
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    [data-theme="dark"] .game-ov-eyebrow { color: var(--gold-300); }
+    .game-ov-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .game-ov-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+    .game-ov-stats {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .game-ov-stats.hidden { display: none; }
+    .game-ov-keys {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Footer Controls */
+    .game-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .game-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .gl-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .game-ctrl-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Bonus Interactive 3-Brick Strip */
+    .toy-strip {
+      border-radius: 18px;
+      background: var(--surface);
+      border: 3px solid var(--border-arcade);
+      box-shadow: var(--arcade-shadow);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brick-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+    .smash-brick {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 3px solid #431407;
+      background: linear-gradient(180deg, #ea580c, #c2410c);
+      box-shadow: 0 4px 0 #431407;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.08s ease;
+      padding: 0;
+    }
+    .smash-brick.qblock {
+      border-color: #78350f;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      box-shadow: 0 4px 0 #78350f;
+    }
+    .smash-brick.bonk { transform: translateY(-9px); }
+    .brick-tip {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .brick-tip strong { color: var(--text); }
+
+    .px-ico { display: inline-block; vertical-align: middle; shape-rendering: crispEdges; }
+
+    @media (max-width: 640px) {
+      .game-hud-strip { grid-template-columns: repeat(3, 1fr); }
+      .brand-title { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Crisp 16x16 Pixel Sprite Definitions -->
+  <svg style="display:none" aria-hidden="true">
+    <defs>
+      <symbol id="px-gamepad" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="4" width="12" height="8" fill="#1e293b"/>
+        <rect x="1" y="5" width="14" height="6" fill="#334155"/>
+        <rect x="3" y="5" width="10" height="6" fill="#f8fafc"/>
+        <rect x="4" y="7" width="3" height="1" fill="#1e293b"/>
+        <rect x="5" y="6" width="1" height="3" fill="#1e293b"/>
+        <rect x="10" y="6" width="1.5" height="1.5" fill="#ef4444"/>
+        <rect x="11.5" y="7.5" width="1.5" height="1.5" fill="#22c55e"/>
+      </symbol>
+      <symbol id="px-qblock" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="0" y="0" width="16" height="16" fill="#78350f"/>
+        <rect x="1" y="1" width="14" height="14" fill="#f59e0b"/>
+        <rect x="1" y="1" width="14" height="2" fill="#fde047"/>
+        <rect x="2" y="2" width="1" height="1" fill="#78350f"/>
+        <rect x="13" y="2" width="1" height="1" fill="#78350f"/>
+        <rect x="2" y="13" width="1" height="1" fill="#78350f"/>
+        <rect x="13" y="13" width="1" height="1" fill="#78350f"/>
+        <rect x="5" y="4" width="6" height="2" fill="#fffbeb"/>
+        <rect x="4" y="5" width="2" height="2" fill="#fffbeb"/>
+        <rect x="9" y="5" width="2" height="3" fill="#fffbeb"/>
+        <rect x="7" y="8" width="2" height="2" fill="#fffbeb"/>
+        <rect x="7" y="11" width="2" height="2" fill="#fffbeb"/>
+      </symbol>
+      <symbol id="px-brick" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="0" y="0" width="16" height="16" fill="#431407"/>
+        <rect x="1" y="1" width="6" height="6" fill="#ea580c"/>
+        <rect x="8" y="1" width="7" height="6" fill="#ea580c"/>
+        <rect x="1" y="8" width="9" height="7" fill="#c2410c"/>
+        <rect x="11" y="8" width="4" height="7" fill="#c2410c"/>
+        <rect x="1" y="1" width="6" height="1" fill="#fdba74"/>
+        <rect x="8" y="1" width="7" height="1" fill="#fdba74"/>
+      </symbol>
+      <symbol id="px-goomba" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="1" width="8" height="2" fill="#7c2d12"/>
+        <rect x="2" y="3" width="12" height="4" fill="#b45309"/>
+        <rect x="1" y="6" width="14" height="5" fill="#9a3412"/>
+        <rect x="4" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="10" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="5" y="7" width="1" height="2" fill="#111827"/>
+        <rect x="10" y="7" width="1" height="2" fill="#111827"/>
+        <rect x="5" y="11" width="6" height="2" fill="#fde68a"/>
+        <rect x="2" y="13" width="4" height="2" fill="#451a03"/>
+        <rect x="10" y="13" width="4" height="2" fill="#451a03"/>
+      </symbol>
+      <symbol id="px-fire" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="3" width="10" height="10" fill="#7e22ce"/>
+        <rect x="4" y="4" width="8" height="8" fill="#f97316"/>
+        <rect x="6" y="6" width="4" height="4" fill="#fde047"/>
+      </symbol>
+      <symbol id="px-play" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="2" width="2" height="12" fill="#451a03"/>
+        <rect x="6" y="3" width="2" height="10" fill="#451a03"/>
+        <rect x="8" y="4" width="2" height="8" fill="#451a03"/>
+        <rect x="10" y="5" width="2" height="6" fill="#451a03"/>
+        <rect x="12" y="7" width="1" height="2" fill="#451a03"/>
+      </symbol>
+      <symbol id="px-star" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="1" width="4" height="14" fill="#facc15"/>
+        <rect x="1" y="5" width="14" height="5" fill="#facc15"/>
+        <rect x="4" y="3" width="8" height="10" fill="#fde047"/>
+        <rect x="6" y="6" width="1" height="3" fill="#1f170f"/>
+        <rect x="9" y="6" width="1" height="3" fill="#1f170f"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Mario Kingdom Sky & Drifting Clouds -->
+  <div class="mario-sky-bg" aria-hidden="true">
+    <svg class="bg-cloud c1" viewBox="0 0 120 48" fill="none">
+      <rect x="28" y="8" width="44" height="16" fill="#fff"/>
+      <rect x="12" y="18" width="88" height="18" fill="#fff"/>
+      <rect x="20" y="34" width="72" height="6" fill="#e0f2fe"/>
+    </svg>
+    <svg class="bg-cloud c2" viewBox="0 0 120 48" fill="none">
+      <rect x="30" y="10" width="42" height="14" fill="#fff"/>
+      <rect x="14" y="20" width="84" height="16" fill="#fff"/>
+      <rect x="22" y="34" width="68" height="5" fill="#e0f2fe"/>
+    </svg>
+    <svg class="bg-cloud c3" viewBox="0 0 100 42" fill="none">
+      <rect x="22" y="8" width="36" height="12" fill="#fff"/>
+      <rect x="10" y="16" width="72" height="14" fill="#fff"/>
+      <rect x="18" y="28" width="56" height="5" fill="#e0f2fe"/>
+    </svg>
+  </div>
+  <div class="bg-brick-floor" aria-hidden="true"></div>
+
+  <main class="shell">
+    <!-- Top Arcade Header -->
+    <header class="top-bar">
+      <a class="brand-link" href="https://github.com/IceByte0X" target="_blank" rel="noopener">
+        <span class="brand-icon">
+          <svg class="px-ico" width="22" height="22"><use href="#px-qblock"/></svg>
+        </span>
+        <div>
+          <div class="brand-title">ICEBYTE0X · ARCADE</div>
+          <div class="brand-sub">安全研究员 · 摸鱼街机小站</div>
+        </div>
+      </a>
+      <div class="top-actions">
+        <button class="btn btn-sm" id="btnSoundToggle" type="button">🔊 音效: 开</button>
+        <button class="btn btn-sm" id="btnThemeToggle" type="button">🌙 地下城堡</button>
+        <a class="btn btn-gold btn-sm" href="https://github.com/IceByte0X" target="_blank" rel="noopener">← GitHub 主页</a>
+      </div>
+    </header>
+
+    <!-- Main Playable Stage Cabinet -->
+    <section class="arcade-card" aria-label="0DAY RUSH 小游戏">
+      <div class="game-head">
+        <div class="game-head-left">
+          <div class="game-head-icon">
+            <svg class="px-ico" width="24" height="24"><use href="#px-gamepad"/></svg>
+          </div>
+          <div>
+            <h1 class="game-title">漏洞冲刺 · 0DAY RUSH</h1>
+            <div class="badge-row">
+              <span class="badge badge-gold" id="rushHiBadge">历史最高 00000</span>
+              <span class="badge badge-green" id="rushTotalStompBadge">累计踩扁 403: 0</span>
+              <span class="badge badge-blue">WORLD 1-1 · 8-BIT</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arcade Scoreboard HUD -->
+      <div class="game-hud-strip">
+        <div class="gh-cell">
+          <span class="gh-label">SCORE</span>
+          <span class="gh-val" id="rushScore">00000</span>
+        </div>
+        <div class="gh-cell">
+          <span class="gh-label">HI-SCORE</span>
+          <span class="gh-val gh-gold" id="rushHiScore">00000</span>
+        </div>
+        <div class="gh-cell">
+          <span class="gh-label">COINS</span>
+          <span class="gh-val" id="rushCoins">0</span>
+        </div>
+        <div class="gh-cell">
+          <span class="gh-label">403 KO</span>
+          <span class="gh-val gh-green" id="rushStomped">0</span>
+        </div>
+        <div class="gh-cell">
+          <span class="gh-label">STATUS</span>
+          <span class="gh-val" id="rushBuffText">COMBO x1</span>
+        </div>
+      </div>
+
+      <!-- Crisp Pixel Canvas Stage -->
+      <div class="game-stage-wrap" id="coinRushStageWrap">
+        <canvas id="coinRushCanvas" width="760" height="300"></canvas>
+        <div id="coinRushOverlay" class="game-overlay">
+          <div class="game-overlay-card">
+            <div class="game-ov-eyebrow" id="rushOvEyebrow">WORLD 1-1 · 0DAY RUSH</div>
+            <div class="game-ov-title" id="rushOvTitle">金币侠冲刺 · 踩扁 403!</div>
+            <div class="game-ov-desc" id="rushOvDesc">顶起上方 ? 砖块爆金币与 5 秒无敌星，踩头消灭 403 拦截板栗仔，跳过 WAF 火焰球！</div>
+            <div class="game-ov-stats hidden" id="rushOvStats"></div>
+            <div>
+              <button class="btn btn-gold" id="btnRushStart" type="button">
+                <svg class="px-ico" width="15" height="15"><use href="#px-play"/></svg>
+                <span id="rushStartLabel">开始冲刺</span>
+              </button>
+            </div>
+            <div class="game-ov-keys">点击画布 / Space / ↑ / W 跳跃（支持二段跳）· R 快速重开</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Legend & Tactile Controls -->
+      <div class="game-footer-bar">
+        <div class="game-legend">
+          <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-qblock"/></svg> 顶砖出无敌星</span>
+          <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-goomba"/></svg> 踩头连击 403</span>
+          <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-fire"/></svg> 跳过 WAF 火球</span>
+        </div>
+        <div class="game-ctrl-btns">
+          <button class="btn btn-pipe btn-sm" id="btnRushJump" type="button">跳跃 (Space)</button>
+          <button class="btn btn-sm" id="btnRushRestart" type="button">重开 (R)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bonus Interactive 3-Brick Smash Strip -->
+    <section class="toy-strip" aria-label="互动问号砖块">
+      <div class="brick-row" id="brickRow">
+        <button class="smash-brick" type="button" data-kind="brick" title="敲一下砖块">
+          <svg class="px-ico" width="26" height="26"><use href="#px-brick"/></svg>
+        </button>
+        <button class="smash-brick qblock" type="button" data-kind="q" title="顶一下问号砖块！">
+          <svg class="px-ico" width="26" height="26"><use href="#px-qblock"/></svg>
+        </button>
+        <button class="smash-brick" type="button" data-kind="brick" title="敲一下砖块">
+          <svg class="px-ico" width="26" height="26"><use href="#px-brick"/></svg>
+        </button>
+      </div>
+      <div class="brick-tip" id="brickMessage">
+        <strong>彩蛋砖块</strong>：点一点左边三块砖听 8-bit 音效，或者按 <kbd>Space</kbd> 直接开局冲刺。
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      soundOn: true,
+      theme: localStorage.getItem('icebyte_arcade_theme') || 'light',
+      hiScore: Number(localStorage.getItem('icebyte_rush_hiscore') || 0),
+      totalStomped: Number(localStorage.getItem('icebyte_rush_stomped') || 0),
+      brickHits: 0,
+    };
+
+    // Pure Web Audio API 8-bit Chiptune SFX Engine
+    const soundFX = (() => {
+      let ctx = null;
+      function getCtx() {
+        if (!state.soundOn) return null;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) { try { ctx = new AC(); } catch (_) { return null; } }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function playTone(freq, startOffset, duration, type = 'square', peakGain = 0.07, slideTo = null) {
+        const ac = getCtx();
+        if (!ac) return;
+        const now = ac.currentTime + startOffset;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+      return {
+        coin() {
+          playTone(987.77, 0, 0.085, 'square', 0.065);
+          playTone(1318.51, 0.075, 0.24, 'square', 0.07);
+          playTone(1318.51, 0.075, 0.22, 'triangle', 0.045);
+        },
+        powerup() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+            playTone(f, i * 0.055, 0.11, 'square', 0.055);
+            playTone(f * 0.5, i * 0.055, 0.11, 'triangle', 0.035);
+          });
+        },
+        bump() {
+          playTone(150, 0, 0.13, 'triangle', 0.095, 62);
+          playTone(95, 0.03, 0.10, 'square', 0.04, 52);
+        },
+        jump(isDouble = false) {
+          if (isDouble) {
+            playTone(390, 0, 0.12, 'square', 0.055, 880);
+            playTone(520, 0.03, 0.09, 'triangle', 0.04, 1040);
+          } else {
+            playTone(250, 0, 0.14, 'square', 0.058, 640);
+            playTone(190, 0, 0.12, 'triangle', 0.04, 480);
+          }
+        },
+        stomp() {
+          playTone(340, 0, 0.075, 'square', 0.075, 110);
+          playTone(540, 0.055, 0.11, 'square', 0.06, 860);
+        },
+        starPower() {
+          [1046.5, 1046.5, 1046.5, 880, 1046.5, 1318.51, 1567.98, 2093.0].forEach((f, i) => {
+            playTone(f, i * 0.058, 0.085, 'square', 0.052);
+            playTone(f * 0.5, i * 0.058, 0.085, 'triangle', 0.032);
+          });
+        },
+        gameOver() {
+          [
+            [493.88, 0.00, 0.15, 466.16],
+            [466.16, 0.16, 0.15, 440.0],
+            [440.0, 0.32, 0.16, 392.0],
+            [349.23, 0.49, 0.36, 261.63],
+          ].forEach(([f, t, d, sl]) => {
+            playTone(f, t, d, 'square', 0.062, sl);
+            playTone(f * 0.5, t, d, 'triangle', 0.042, sl * 0.5);
+          });
+        },
+      };
+    })();
+
+    // Core 0DAY RUSH Engine (1:1 faithful port of Coin Rush)
+    const W = 760, H = 300, GROUND_Y = 248;
+    const GRAVITY = 0.62, JUMP_VY = -11.3, DOUBLE_JUMP_VY = -10.0;
+    const canvas = $('coinRushCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    let running = false, rafId = null, lastTs = 0;
+    let worldScroll = 0, speed = 4.6, score = 0, runCoins = 0, runStomped = 0, stompCombo = 1, starTimer = 0, frameTick = 0;
+    let hero = null, blocks = [], coins = [], stars = [], enemies = [], popups = [], sparks = [];
+    let spawnCooldown = 0, blockCooldown = 0, coinCooldown = 0, qBlockCounter = 0;
+
+    function syncBadges() {
+      $('rushHiBadge').textContent = `历史最高 ${String(state.hiScore).padStart(5, '0')}`;
+      $('rushTotalStompBadge').textContent = `累计踩扁 403: ${state.totalStomped}`;
+      $('rushHiScore').textContent = String(state.hiScore).padStart(5, '0');
+    }
+
+    function updateHUD() {
+      $('rushScore').textContent = String(Math.floor(score)).padStart(5, '0');
+      $('rushHiScore').textContent = String(state.hiScore).padStart(5, '0');
+      $('rushCoins').textContent = String(runCoins);
+      $('rushStomped').textContent = String(runStomped);
+      const buffEl = $('rushBuffText');
+      if (starTimer > 0) {
+        buffEl.textContent = `STAR ${starTimer.toFixed(1)}s`;
+        buffEl.classList.add('star-active');
+      } else {
+        buffEl.textContent = `COMBO x${stompCombo}`;
+        buffEl.classList.remove('star-active');
+      }
+    }
+
+    function resetRunState() {
+      worldScroll = 0; speed = 4.6; score = 0; runCoins = 0; runStomped = 0;
+      stompCombo = 1; starTimer = 0; frameTick = 0;
+      hero = { x: 108, y: GROUND_Y - 30, w: 28, h: 30, vy: 0, grounded: true, jumpsLeft: 2, runPhase: 0 };
+      blocks = []; coins = []; stars = []; enemies = []; popups = []; sparks = [];
+      spawnCooldown = 48; blockCooldown = 68; coinCooldown = 26; qBlockCounter = 0;
+      updateHUD();
+    }
+
+    function stopLoop() {
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      running = false;
+    }
+
+    function startRun() {
+      stopLoop();
+      resetRunState();
+      syncBadges();
+      running = true;
+      $('coinRushOverlay').classList.add('hidden');
+      soundFX.coin();
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function addPopup(x, y, text, color = '#fde047') {
+      popups.push({ x, y, text, color, life: 42 });
+    }
+    function addSparks(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        sparks.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 5.2,
+          vy: -1.5 - Math.random() * 4.2,
+          size: 3 + Math.floor(Math.random() * 3),
+          color,
+          life: 24 + Math.floor(Math.random() * 14),
+        });
+      }
+    }
+    function addScore(pts) {
+      score += pts;
+      if (Math.floor(score) > state.hiScore) {
+        state.hiScore = Math.floor(score);
+        try { localStorage.setItem('icebyte_rush_hiscore', String(state.hiScore)); } catch (_) {}
+      }
+      return pts;
+    }
+    function recordStomp() {
+      runStomped += 1;
+      state.totalStomped += 1;
+      try { localStorage.setItem('icebyte_rush_stomped', String(state.totalStomped)); } catch (_) {}
+      $('rushTotalStompBadge').textContent = `累计踩扁 403: ${state.totalStomped}`;
+    }
+
+    function doJump() {
+      if (!running) { startRun(); return; }
+      if (!hero) return;
+      if (hero.grounded) {
+        hero.vy = JUMP_VY;
+        hero.grounded = false;
+        hero.jumpsLeft = 1;
+        soundFX.jump(false);
+        addSparks(hero.x + hero.w / 2, hero.y + hero.h, '#fef08a', 6);
+      } else if (hero.jumpsLeft > 0) {
+        hero.vy = DOUBLE_JUMP_VY;
+        hero.jumpsLeft -= 1;
+        soundFX.jump(true);
+        addSparks(hero.x + hero.w / 2, hero.y + hero.h, '#38bdf8', 9);
+      }
+    }
+    function cutJump() {
+      if (running && hero && hero.vy < -4.6) hero.vy *= 0.58;
+    }
+
+    function triggerGameOver(reason) {
+      stopLoop();
+      soundFX.gameOver();
+      updateHUD();
+      syncBadges();
+      $('coinRushOverlay').classList.remove('hidden');
+      $('rushOvEyebrow').textContent = 'GAME OVER · 稍后再战';
+      $('rushOvTitle').textContent = reason === 'WAF' ? '撞上 WAF 火焰球啦！' : '被 403 拦截板栗仔撞倒了！';
+      $('rushOvDesc').textContent = '小提示：踩在 403 头顶可弹跳连击，顶 ? 砖拿到无敌星可以直接撞飞一切！';
+      const statsEl = $('rushOvStats');
+      statsEl.classList.remove('hidden');
+      statsEl.innerHTML = `
+        <span class="badge badge-gold">本局得分 ${Math.floor(score)}</span>
+        <span class="badge badge-green">踩扁 403: ${runStomped}</span>
+        <span class="badge badge-blue">收集金币: ${runCoins}</span>
+      `;
+      $('rushStartLabel').textContent = '再来一局';
+    }
+
+    function spawnEntities(dtScale) {
+      blockCooldown -= dtScale;
+      if (blockCooldown <= 0) {
+        qBlockCounter += 1;
+        const bx = W + 40;
+        const by = 144 + Math.floor(Math.random() * 24);
+        const hasStar = qBlockCounter % 3 === 0 || Math.random() < 0.34;
+        blocks.push({ x: bx, y: by, w: 32, h: 32, used: false, bump: 0, hasStar });
+        if (Math.random() < 0.45) {
+          blocks.push({ x: bx + 34, y: by, w: 32, h: 32, used: false, bump: 0, isBrick: true, hasStar: false });
+        }
+        blockCooldown = 135 + Math.random() * 85;
+      }
+
+      coinCooldown -= dtScale;
+      if (coinCooldown <= 0) {
+        const arcCount = 3 + Math.floor(Math.random() * 3);
+        const baseY = 178 + Math.floor(Math.random() * 30);
+        for (let i = 0; i < arcCount; i++) {
+          const arcOffset = Math.sin((i / Math.max(1, arcCount - 1)) * Math.PI) * 34;
+          coins.push({ x: W + 30 + i * 28, y: baseY - arcOffset, r: 9, spin: i * 0.6 });
+        }
+        coinCooldown = 80 + Math.random() * 65;
+      }
+
+      spawnCooldown -= dtScale;
+      if (spawnCooldown <= 0) {
+        const isFire = score > 160 && Math.random() < 0.36;
+        if (isFire) {
+          const baseY = GROUND_Y - 34 - Math.floor(Math.random() * 34);
+          enemies.push({ kind: 'WAF', x: W + 36, y: baseY, baseY, w: 28, h: 26, vx: 1.55 + Math.random() * 0.8, phase: Math.random() * Math.PI * 2, squashed: 0, dodged: false });
+        } else {
+          enemies.push({ kind: '403', x: W + 36, y: GROUND_Y - 30, w: 30, h: 30, vx: 0.75 + Math.random() * 0.65, phase: Math.random() * Math.PI * 2, squashed: 0, dodged: false });
+        }
+        const trim = Math.min(36, score / 75);
+        spawnCooldown = Math.max(46, 94 - trim + Math.random() * 44);
+      }
+    }
+
+    function update(dt) {
+      const dtScale = Math.min(2.0, dt / 16.6667);
+      frameTick += dtScale;
+      const baseSpeed = Math.min(7.8, 4.6 + score / 1100);
+      if (starTimer > 0) starTimer = Math.max(0, starTimer - dt / 1000);
+      speed = starTimer > 0 ? baseSpeed * 1.32 : baseSpeed;
+      worldScroll += speed * dtScale;
+      score += 0.22 * dtScale * (starTimer > 0 ? 1.5 : 1);
+
+      spawnEntities(dtScale);
+
+      const prevBottom = hero.y + hero.h;
+      const prevTop = hero.y;
+      hero.vy += GRAVITY * dtScale;
+      hero.y += hero.vy * dtScale;
+      hero.grounded = false;
+      if (hero.y + hero.h >= GROUND_Y) {
+        hero.y = GROUND_Y - hero.h;
+        hero.vy = 0;
+        hero.grounded = true;
+        hero.jumpsLeft = 2;
+      }
+      if (hero.grounded) hero.runPhase += speed * 0.085 * dtScale;
+
+      if (starTimer > 0 && Math.random() < 0.45) {
+        const starColors = ['#facc15', '#38bdf8', '#f43f5e', '#4ade80', '#c084fc'];
+        addSparks(hero.x + 6, hero.y + hero.h * 0.5, starColors[Math.floor(Math.random() * starColors.length)], 1);
+      }
+
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        const b = blocks[i];
+        b.x -= speed * dtScale;
+        if (b.bump > 0) b.bump = Math.max(0, b.bump - 1.2 * dtScale);
+        const overlapX = hero.x + hero.w - 4 > b.x && hero.x + 4 < b.x + b.w;
+        if (overlapX) {
+          if (hero.vy < 0 && prevTop >= b.y + b.h - 8 && hero.y <= b.y + b.h) {
+            hero.y = b.y + b.h;
+            hero.vy = 1.6;
+            b.bump = 11;
+            if (!b.used) {
+              b.used = true;
+              if (b.hasStar) {
+                soundFX.powerup();
+                stars.push({ x: b.x + 4, y: b.y - 26, w: 24, h: 24, vx: 2.0, vy: -6.2 });
+                addPopup(b.x + 16, b.y - 12, '0DAY STAR!', '#fde047');
+                addSparks(b.x + 16, b.y, '#fde047', 12);
+              } else {
+                soundFX.coin();
+                runCoins += 3;
+                const pts = addScore(150);
+                addPopup(b.x + 16, b.y - 12, `+${pts}`, '#fde047');
+                addSparks(b.x + 16, b.y, '#facc15', 10);
+              }
+            } else {
+              soundFX.bump();
+            }
+          } else if (hero.vy >= 0 && prevBottom <= b.y + 10 && hero.y + hero.h >= b.y) {
+            hero.y = b.y - hero.h;
+            hero.vy = 0;
+            hero.grounded = true;
+            hero.jumpsLeft = 2;
+          }
+        }
+        if (b.x + b.w < -40) blocks.splice(i, 1);
+      }
+
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const s = stars[i];
+        s.x += (s.vx - speed * 0.45) * dtScale;
+        s.vy += 0.36 * dtScale;
+        s.y += s.vy * dtScale;
+        if (s.y + s.h >= GROUND_Y) { s.y = GROUND_Y - s.h; s.vy = -7.6; }
+        if (hero.x < s.x + s.w && hero.x + hero.w > s.x && hero.y < s.y + s.h && hero.y + hero.h > s.y) {
+          starTimer = 5.0;
+          soundFX.starPower();
+          const pts = addScore(250);
+          addPopup(hero.x + 14, hero.y - 14, `BYPASS +${pts}`, '#fde047');
+          addSparks(hero.x + 14, hero.y + 14, '#fde047', 18);
+          stars.splice(i, 1);
+          continue;
+        }
+        if (s.x + s.w < -40 || s.x > W + 80) stars.splice(i, 1);
+      }
+
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        c.x -= speed * dtScale;
+        c.spin += 0.18 * dtScale;
+        const dx = (hero.x + hero.w / 2) - c.x;
+        const dy = (hero.y + hero.h / 2) - c.y;
+        if (dx * dx + dy * dy < 23 * 23) {
+          runCoins += 1;
+          const pts = addScore(50);
+          soundFX.coin();
+          addPopup(c.x, c.y - 10, `+${pts}`, '#fde047');
+          addSparks(c.x, c.y, '#facc15', 5);
+          coins.splice(i, 1);
+          continue;
+        }
+        if (c.x < -30) coins.splice(i, 1);
+      }
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.squashed > 0) {
+          e.x -= speed * dtScale;
+          e.squashed -= dtScale;
+          if (e.squashed <= 0) enemies.splice(i, 1);
+          continue;
+        }
+        e.x -= (speed + e.vx) * dtScale;
+        e.phase += 0.15 * dtScale;
+        if (e.kind === 'WAF') e.y = e.baseY + Math.sin(e.phase) * 14;
+
+        if (!e.dodged && e.kind === 'WAF' && e.x + e.w < hero.x) {
+          e.dodged = true;
+          const pts = addScore(50);
+          addPopup(hero.x + 12, hero.y - 10, `DODGE +${pts}`, '#38bdf8');
+        }
+
+        const hit =
+          hero.x + 4 < e.x + e.w - 3 &&
+          hero.x + hero.w - 4 > e.x + 3 &&
+          hero.y + 3 < e.y + e.h - 2 &&
+          hero.y + hero.h - 2 > e.y + 2;
+
+        if (hit) {
+          if (starTimer > 0) {
+            soundFX.stomp();
+            const pts = addScore(300);
+            if (e.kind === '403') recordStomp();
+            addPopup(e.x + 12, e.y - 12, `PWNED! +${pts}`, '#fde047');
+            addSparks(e.x + e.w / 2, e.y + e.h / 2, '#facc15', 16);
+            enemies.splice(i, 1);
+            continue;
+          }
+          if (e.kind === '403' && hero.vy > 0 && prevBottom <= e.y + e.h * 0.62) {
+            e.squashed = 22;
+            hero.vy = -8.8;
+            hero.jumpsLeft = 1;
+            stompCombo = Math.min(10, stompCombo + 1);
+            recordStomp();
+            const pts = addScore(Math.round(200 * Math.min(3, 1 + (stompCombo - 1) * 0.25)));
+            soundFX.stomp();
+            addPopup(e.x + 12, e.y - 14, `BYPASS! +${pts}`, '#4ade80');
+            addSparks(e.x + e.w / 2, e.y + e.h - 4, '#fb923c', 12);
+            continue;
+          }
+          addSparks(hero.x + hero.w / 2, hero.y + hero.h / 2, '#ef4444', 18);
+          triggerGameOver(e.kind);
+          return;
+        }
+
+        if (e.x + e.w < -40) {
+          if (e.kind === '403') stompCombo = 1;
+          enemies.splice(i, 1);
+        }
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y -= 0.9 * dtScale;
+        popups[i].life -= dtScale;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx * dtScale;
+        sp.y += sp.vy * dtScale;
+        sp.vy += 0.22 * dtScale;
+        sp.life -= dtScale;
+        if (sp.life <= 0) sparks.splice(i, 1);
+      }
+      updateHUD();
+    }
+
+    function drawPixelRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function renderFrame() {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      if (dark) {
+        grad.addColorStop(0, '#090d22');
+        grad.addColorStop(1, '#1a224d');
+      } else {
+        grad.addColorStop(0, '#38bdf8');
+        grad.addColorStop(1, '#bae6fd');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      if (dark) {
+        for (let i = 0; i < 18; i++) {
+          const sx = ((i * 97 - worldScroll * 0.15) % (W + 40) + (W + 40)) % (W + 40) - 20;
+          const sy = 18 + (i * 43) % 130;
+          const twinkle = (Math.sin(frameTick * 0.12 + i) > 0) ? 4 : 2;
+          drawPixelRect(sx, sy, twinkle, twinkle, i % 3 === 0 ? '#fde047' : '#e2e8f0');
+        }
+        for (let x = -((worldScroll * 0.3) % 32); x < W; x += 32) {
+          drawPixelRect(x, 0, 30, 12, '#1e293b');
+          drawPixelRect(x, 12, 32, 2, '#475569');
+        }
+      } else {
+        for (let i = 0; i < 4; i++) {
+          const cx = ((i * 230 - worldScroll * 0.22) % (W + 140) + (W + 140)) % (W + 140) - 90;
+          const cy = 28 + (i % 2) * 32;
+          drawPixelRect(cx + 12, cy, 36, 14, '#ffffff');
+          drawPixelRect(cx, cy + 8, 60, 14, '#ffffff');
+          drawPixelRect(cx + 4, cy + 20, 52, 4, '#e0f2fe');
+        }
+      }
+
+      for (let i = 0; i < 5; i++) {
+        const hx = ((i * 220 - worldScroll * 0.35) % (W + 220) + (W + 220)) % (W + 220) - 120;
+        drawPixelRect(hx + 24, GROUND_Y - 48, 72, 48, dark ? '#14532d' : '#4ade80');
+        drawPixelRect(hx + 8, GROUND_Y - 30, 104, 30, dark ? '#166534' : '#22c55e');
+        drawPixelRect(hx + 34, GROUND_Y - 36, 12, 8, dark ? '#22c55e' : '#86efac');
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const px = ((i * 310 + 180 - worldScroll * 0.55) % (W + 260) + (W + 260)) % (W + 260) - 80;
+        const ph = 34 + (i % 2) * 16;
+        drawPixelRect(px - 4, GROUND_Y - ph, 40, 12, '#14532d');
+        drawPixelRect(px - 2, GROUND_Y - ph + 2, 36, 8, '#22c55e');
+        drawPixelRect(px + 2, GROUND_Y - ph + 2, 6, 8, '#86efac');
+        drawPixelRect(px, GROUND_Y - ph + 12, 32, ph - 12, '#14532d');
+        drawPixelRect(px + 2, GROUND_Y - ph + 12, 28, ph - 12, '#16a34a');
+        drawPixelRect(px + 5, GROUND_Y - ph + 12, 5, ph - 12, '#4ade80');
+      }
+
+      drawPixelRect(0, GROUND_Y, W, 6, dark ? '#f59e0b' : '#22c55e');
+      drawPixelRect(0, GROUND_Y + 6, W, H - GROUND_Y - 6, dark ? '#1e293b' : '#9a3412');
+      const brickW = 32;
+      const offset = worldScroll % brickW;
+      for (let x = -offset; x < W + brickW; x += brickW) {
+        drawPixelRect(x + 2, GROUND_Y + 8, brickW - 4, 18, dark ? '#334155' : '#c2410c');
+        drawPixelRect(x + 2, GROUND_Y + 8, brickW - 4, 3, dark ? '#475569' : '#fb923c');
+        drawPixelRect(x - 14, GROUND_Y + 30, brickW - 4, 18, dark ? '#273449' : '#b45309');
+      }
+
+      for (const b of blocks) {
+        const by = b.y - b.bump;
+        if (b.isBrick) {
+          drawPixelRect(b.x, by, b.w, b.h, '#431407');
+          drawPixelRect(b.x + 2, by + 2, 12, 12, '#ea580c');
+          drawPixelRect(b.x + 16, by + 2, 14, 12, '#ea580c');
+          drawPixelRect(b.x + 2, by + 16, 18, 14, '#c2410c');
+          drawPixelRect(b.x + 22, by + 16, 8, 14, '#c2410c');
+          drawPixelRect(b.x + 2, by + 2, 12, 2, '#fdba74');
+          drawPixelRect(b.x + 16, by + 2, 14, 2, '#fdba74');
+        } else if (b.used) {
+          drawPixelRect(b.x, by, b.w, b.h, '#451a03');
+          drawPixelRect(b.x + 2, by + 2, b.w - 4, b.h - 4, '#92400e');
+          drawPixelRect(b.x + 4, by + 4, 3, 3, '#451a03');
+          drawPixelRect(b.x + b.w - 7, by + 4, 3, 3, '#451a03');
+          drawPixelRect(b.x + 4, by + b.h - 7, 3, 3, '#451a03');
+          drawPixelRect(b.x + b.w - 7, by + b.h - 7, 3, 3, '#451a03');
+        } else {
+          drawPixelRect(b.x, by, b.w, b.h, '#78350f');
+          drawPixelRect(b.x + 2, by + 2, b.w - 4, b.h - 4, '#f59e0b');
+          drawPixelRect(b.x + 2, by + 2, b.w - 4, 4, '#fde047');
+          drawPixelRect(b.x + 4, by + 4, 3, 3, '#78350f');
+          drawPixelRect(b.x + b.w - 7, by + 4, 3, 3, '#78350f');
+          drawPixelRect(b.x + 4, by + b.h - 7, 3, 3, '#78350f');
+          drawPixelRect(b.x + b.w - 7, by + b.h - 7, 3, 3, '#78350f');
+          drawPixelRect(b.x + 11, by + 7, 10, 3, '#fffbeb');
+          drawPixelRect(b.x + 9, by + 10, 4, 4, '#fffbeb');
+          drawPixelRect(b.x + 18, by + 10, 4, 6, '#fffbeb');
+          drawPixelRect(b.x + 14, by + 15, 5, 4, '#fffbeb');
+          drawPixelRect(b.x + 14, by + 22, 4, 4, '#fffbeb');
+        }
+      }
+
+      for (const c of coins) {
+        const w = Math.max(4, Math.round(Math.abs(Math.cos(c.spin)) * 16));
+        const cx = Math.round(c.x - w / 2);
+        const cy = Math.round(c.y - 9);
+        drawPixelRect(cx - 1, cy - 1, w + 2, 20, '#78350f');
+        drawPixelRect(cx, cy, w, 18, '#facc15');
+        if (w >= 8) {
+          drawPixelRect(cx + 2, cy + 2, 2, 12, '#fef9c3');
+          drawPixelRect(cx + w - 4, cy + 2, 2, 14, '#d97706');
+        }
+      }
+
+      for (const s of stars) {
+        const pulse = Math.floor(frameTick / 4) % 2 === 0;
+        drawPixelRect(s.x + 8, s.y, 8, 22, pulse ? '#fde047' : '#fef08a');
+        drawPixelRect(s.x, s.y + 7, 24, 8, pulse ? '#facc15' : '#fde047');
+        drawPixelRect(s.x + 4, s.y + 4, 16, 16, '#facc15');
+        drawPixelRect(s.x + 8, s.y + 9, 2, 5, '#1e1b18');
+        drawPixelRect(s.x + 14, s.y + 9, 2, 5, '#1e1b18');
+      }
+
+      for (const e of enemies) {
+        if (e.kind === '403') {
+          if (e.squashed > 0) {
+            drawPixelRect(e.x - 2, GROUND_Y - 10, e.w + 4, 10, '#78350f');
+            drawPixelRect(e.x + 2, GROUND_Y - 8, e.w - 4, 6, '#b45309');
+          } else {
+            const step = Math.floor(e.phase) % 2 === 0 ? 0 : 2;
+            drawPixelRect(e.x + 6, e.y, 18, 4, '#7c2d12');
+            drawPixelRect(e.x + 2, e.y + 4, 26, 8, '#b45309');
+            drawPixelRect(e.x, e.y + 10, 30, 10, '#9a3412');
+            drawPixelRect(e.x + 6, e.y + 10, 5, 6, '#fffbeb');
+            drawPixelRect(e.x + 19, e.y + 10, 5, 6, '#fffbeb');
+            drawPixelRect(e.x + 8, e.y + 12, 3, 4, '#111827');
+            drawPixelRect(e.x + 19, e.y + 12, 3, 4, '#111827');
+            drawPixelRect(e.x + 5, e.y + 8, 7, 2, '#111827');
+            drawPixelRect(e.x + 18, e.y + 8, 7, 2, '#111827');
+            drawPixelRect(e.x + 8, e.y + 20, 14, 5, '#fde68a');
+            drawPixelRect(e.x + 3 + step, e.y + 25, 9, 5, '#451a03');
+            drawPixelRect(e.x + 18 - step, e.y + 25, 9, 5, '#451a03');
+            drawPixelRect(e.x + 1, e.y - 14, 28, 12, '#dc2626');
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 9px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('403', Math.round(e.x + 15), Math.round(e.y - 5));
+          }
+        } else {
+          const flicker = Math.floor(frameTick / 3) % 2 === 0;
+          drawPixelRect(e.x + 24, e.y + 6, 12, 12, flicker ? '#9333ea' : '#f97316');
+          drawPixelRect(e.x + 32, e.y + 9, 8, 6, '#facc15');
+          drawPixelRect(e.x + 2, e.y + 2, 24, 22, '#7e22ce');
+          drawPixelRect(e.x + 4, e.y + 4, 20, 18, flicker ? '#f97316' : '#ef4444');
+          drawPixelRect(e.x + 8, e.y + 8, 12, 10, '#fde047');
+          drawPixelRect(e.x - 1, e.y - 14, 32, 12, '#6b21a8');
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 8px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('WAF', Math.round(e.x + 15), Math.round(e.y - 5));
+        }
+      }
+
+      if (hero) {
+        const hx = Math.round(hero.x), hy = Math.round(hero.y);
+        const rainbow = ['#facc15', '#4ade80', '#38bdf8', '#f43f5e', '#c084fc'];
+        const bodyGold = starTimer > 0 ? rainbow[Math.floor(frameTick / 3) % rainbow.length] : '#facc15';
+        if (starTimer > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          drawPixelRect(hx - 4, hy - 4, hero.w + 8, hero.h + 8, bodyGold);
+          ctx.restore();
+        }
+        drawPixelRect(hx + 4, hy, 20, 6, '#dc2626');
+        drawPixelRect(hx + 2, hy + 4, 26, 4, '#ef4444');
+        drawPixelRect(hx + 12, hy + 1, 5, 4, '#fffbeb');
+        drawPixelRect(hx + 2, hy + 8, 24, 16, '#78350f');
+        drawPixelRect(hx + 4, hy + 9, 20, 14, bodyGold);
+        drawPixelRect(hx + 6, hy + 10, 4, 8, '#fef9c3');
+        drawPixelRect(hx + 14, hy + 11, 3, 5, '#111827');
+        drawPixelRect(hx + 20, hy + 11, 3, 5, '#111827');
+        const legSwing = hero.grounded ? Math.round(Math.sin(hero.runPhase) * 4) : 3;
+        drawPixelRect(hx + 6 + legSwing, hy + 24, 7, 6, '#1d4ed8');
+        drawPixelRect(hx + 16 - legSwing, hy + 24, 7, 6, '#1e40af');
+      }
+
+      for (const sp of sparks) drawPixelRect(sp.x, sp.y, sp.size, sp.size, sp.color);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 10px "Press Start 2P", monospace';
+      for (const p of popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 30));
+        ctx.fillStyle = '#111827';
+        ctx.fillText(p.text, Math.round(p.x) + 1, Math.round(p.y) + 1);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
+        ctx.restore();
+      }
+    }
+
+    function loop(ts) {
+      if (!running) { rafId = null; return; }
+      const dt = Math.min(50, Math.max(4, ts - lastTs));
+      lastTs = ts;
+      update(dt);
+      renderFrame();
+      if (running) rafId = requestAnimationFrame(loop);
+    }
+
+    // Theme & Sound Controls
+    function applyTheme(t) {
+      state.theme = t;
+      document.documentElement.setAttribute('data-theme', t);
+      $('btnThemeToggle').textContent = t === 'dark' ? '☀️ 日间王国' : '🌙 地下城堡';
+      try { localStorage.setItem('icebyte_arcade_theme', t); } catch (_) {}
+      renderFrame();
+    }
+
+    $('btnThemeToggle').addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
+    $('btnSoundToggle').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      $('btnSoundToggle').textContent = state.soundOn ? '🔊 音效: 开' : '🔇 音效: 关';
+      if (state.soundOn) soundFX.coin();
+    });
+
+    // Game Events
+    $('coinRushStageWrap').addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      doJump();
+    });
+    $('coinRushStageWrap').addEventListener('pointerup', cutJump);
+    $('btnRushStart').addEventListener('click', (e) => { e.stopPropagation(); startRun(); });
+    $('btnRushJump').addEventListener('pointerdown', (e) => { e.preventDefault(); doJump(); });
+    $('btnRushJump').addEventListener('pointerup', cutJump);
+    $('btnRushRestart').addEventListener('click', startRun);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (!e.repeat) doJump();
+      } else if (e.code === 'KeyR') {
+        e.preventDefault();
+        startRun();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') cutJump();
+    });
+
+    // Interactive 3-Brick Smash Strip
+    const quips = [
+      '叮！+1 金币，今天审计手感不错。',
+      '顶出 1-UP！补丁绕过雷达已预热。',
+      '发现隐藏砖块：二段跳可以稳稳踩上高空 ? 砖！',
+      'COMBO 达成！按下 Space 去踩扁 403 板栗仔吧。',
+      '叮！连顶 5 次触发彩蛋音效，祝你下个 GHSA 秒确认。',
+    ];
+    document.querySelectorAll('.smash-brick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btn.classList.remove('bonk');
+        void btn.offsetWidth;
+        btn.classList.add('bonk');
+        setTimeout(() => btn.classList.remove('bonk'), 130);
+        state.brickHits += 1;
+        if (btn.dataset.kind === 'q' && state.brickHits % 5 === 0) {
+          soundFX.powerup();
+        } else {
+          soundFX.coin();
+        }
+        $('brickMessage').innerHTML = `<strong>砖块连击 x${state.brickHits}</strong>：${quips[(state.brickHits - 1) % quips.length]}`;
+      });
+    });
+
+    // Initial Idle Render
+    resetRunState();
+    syncBadges();
+    applyTheme(state.theme);
+  })();
+  </script>
+</body>
+</html>
