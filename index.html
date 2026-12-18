@@ -523,6 +523,23 @@
         <rect x="6" y="6" width="1" height="3" fill="#1f170f"/>
         <rect x="9" y="6" width="1" height="3" fill="#1f170f"/>
       </symbol>
+      <symbol id="px-pipe" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="1" y="2" width="14" height="5" fill="#14532d"/>
+        <rect x="2" y="3" width="12" height="3" fill="#22c55e"/>
+        <rect x="4" y="3" width="2" height="3" fill="#86efac"/>
+        <rect x="3" y="7" width="10" height="8" fill="#14532d"/>
+        <rect x="4" y="7" width="8" height="8" fill="#16a34a"/>
+        <rect x="5" y="7" width="2" height="8" fill="#4ade80"/>
+      </symbol>
+      <symbol id="px-mushroom" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="2" width="8" height="2" fill="#14532d"/>
+        <rect x="2" y="4" width="12" height="5" fill="#16a34a"/>
+        <rect x="4" y="4" width="3" height="3" fill="#ffffff"/>
+        <rect x="10" y="5" width="2" height="2" fill="#ffffff"/>
+        <rect x="5" y="9" width="6" height="5" fill="#fde68a"/>
+        <rect x="6" y="10" width="1" height="2" fill="#1f170f"/>
+        <rect x="9" y="10" width="1" height="2" fill="#1f170f"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -560,6 +577,7 @@
       </a>
       <div class="top-actions">
         <button class="btn btn-sm" id="btnSoundToggle" type="button">🔊 音效: 开</button>
+        <button class="btn btn-sm" id="btnBgmToggle" type="button">🎵 BGM: 开</button>
         <button class="btn btn-sm" id="btnThemeToggle" type="button">🌙 地下城堡</button>
         <a class="btn btn-gold btn-sm" href="https://github.com/IceByte0X" target="_blank" rel="noopener">← GitHub 主页</a>
       </div>
@@ -577,7 +595,7 @@
             <div class="badge-row">
               <span class="badge badge-gold" id="rushHiBadge">历史最高 00000</span>
               <span class="badge badge-green" id="rushTotalStompBadge">累计踩扁 403: 0</span>
-              <span class="badge badge-blue">WORLD 1-1 · 8-BIT</span>
+              <span class="badge badge-blue" id="rushWorldBadge">WORLD 1-1 · OVERWORLD</span>
             </div>
           </div>
         </div>
@@ -613,8 +631,8 @@
         <div id="coinRushOverlay" class="game-overlay">
           <div class="game-overlay-card">
             <div class="game-ov-eyebrow" id="rushOvEyebrow">WORLD 1-1 · 0DAY RUSH</div>
-            <div class="game-ov-title" id="rushOvTitle">金币侠冲刺 · 踩扁 403!</div>
-            <div class="game-ov-desc" id="rushOvDesc">顶起上方 ? 砖块爆金币与 5 秒无敌星，踩头消灭 403 拦截板栗仔，跳过 WAF 火焰球！</div>
+            <div class="game-ov-title" id="rushOvTitle">金币侠冲刺 · 钻管道刷密室!</div>
+            <div class="game-ov-desc" id="rushOvDesc">顶 ? 砖出 1-UP 绿蘑菇护盾与无敌星；跳上绿色管道按 ↓ / S 钻入地下金币密室（双倍金币无怪）！</div>
             <div class="game-ov-stats hidden" id="rushOvStats"></div>
             <div>
               <button class="btn btn-gold" id="btnRushStart" type="button">
@@ -622,7 +640,7 @@
                 <span id="rushStartLabel">开始冲刺</span>
               </button>
             </div>
-            <div class="game-ov-keys">点击画布 / Space / ↑ / W 跳跃（支持二段跳）· R 快速重开</div>
+            <div class="game-ov-keys">Space / ↑ / W 跳跃（二段跳）· ↓ / S 钻进绿管道 · R 重开</div>
           </div>
         </div>
       </div>
@@ -630,12 +648,14 @@
       <!-- Legend & Tactile Controls -->
       <div class="game-footer-bar">
         <div class="game-legend">
+          <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-pipe"/></svg> 站绿管按 ↓ 进金币密室</span>
+          <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-mushroom"/></svg> 1-UP 护盾挡一伤</span>
           <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-qblock"/></svg> 顶砖出无敌星</span>
           <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-goomba"/></svg> 踩头连击 403</span>
-          <span class="gl-item"><svg class="px-ico" width="15" height="15"><use href="#px-fire"/></svg> 跳过 WAF 火球</span>
         </div>
         <div class="game-ctrl-btns">
           <button class="btn btn-pipe btn-sm" id="btnRushJump" type="button">跳跃 (Space)</button>
+          <button class="btn btn-sm" id="btnRushPipe" type="button">钻管道 (↓)</button>
           <button class="btn btn-sm" id="btnRushRestart" type="button">重开 (R)</button>
         </div>
       </div>
@@ -666,16 +686,20 @@
 
     const state = {
       soundOn: true,
+      bgmOn: true,
       theme: localStorage.getItem('icebyte_arcade_theme') || 'light',
       hiScore: Number(localStorage.getItem('icebyte_rush_hiscore') || 0),
       totalStomped: Number(localStorage.getItem('icebyte_rush_stomped') || 0),
       brickHits: 0,
     };
 
-    // Pure Web Audio API 8-bit Chiptune SFX Engine (gesture-unlocked + audible master gain)
+    // Pure Web Audio API 8-bit Chiptune SFX + Dual-World BGM Sequencer
     const soundFX = (() => {
       let ctx = null;
       let master = null;
+      let bgmTimer = null;
+      let bgmStep = 0;
+      let bgmMode = 'overworld'; // 'overworld' | 'underground'
 
       function ensureCtx() {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -703,7 +727,7 @@
       }
 
       function scheduleTone(ac, freq, startOffset, duration, type, peakGain, slideTo) {
-        const now = ac.currentTime + startOffset + 0.005;
+        const now = ac.currentTime + startOffset + 0.004;
         const osc = ac.createOscillator();
         const gain = ac.createGain();
         osc.type = type;
@@ -731,12 +755,49 @@
         }
       }
 
+      // Cheerful original 8-bit chiptune loops (Overworld + Underground Vault)
+      const overworldLead = [659.25, 0, 783.99, 880, 783.99, 659.25, 523.25, 587.33, 659.25, 0, 587.33, 523.25, 440, 0, 523.25, 587.33];
+      const overworldBass = [261.63, 196, 261.63, 196, 220, 164.81, 220, 164.81, 174.61, 130.81, 196, 146.83, 261.63, 196, 261.63, 0];
+      const underLead = [130.81, 261.63, 110, 220, 116.54, 233.08, 0, 0, 130.81, 261.63, 110, 220, 116.54, 233.08, 0, 0];
+      const underBass = [65.41, 130.81, 55, 110, 58.27, 116.54, 0, 0, 65.41, 130.81, 55, 110, 58.27, 116.54, 0, 0];
+
+      function startBgm(mode = 'overworld') {
+        bgmMode = mode;
+        if (bgmTimer) return;
+        bgmStep = 0;
+        bgmTimer = setInterval(() => {
+          if (!state.bgmOn || !state.soundOn) return;
+          const ac = ensureCtx();
+          if (!ac || ac.state !== 'running') return;
+          const lead = bgmMode === 'underground' ? underLead : overworldLead;
+          const bass = bgmMode === 'underground' ? underBass : overworldBass;
+          const idx = bgmStep % lead.length;
+          if (lead[idx] > 0) scheduleTone(ac, lead[idx], 0, 0.11, 'square', bgmMode === 'underground' ? 0.032 : 0.026, null);
+          if (bass[idx] > 0) scheduleTone(ac, bass[idx], 0, 0.12, 'triangle', 0.035, null);
+          bgmStep += 1;
+        }, 165);
+      }
+
+      function setBgmMode(mode) {
+        bgmMode = mode;
+      }
+
+      function stopBgm() {
+        if (bgmTimer) {
+          clearInterval(bgmTimer);
+          bgmTimer = null;
+        }
+      }
+
       ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
         window.addEventListener(ev, () => unlock(), { passive: true });
       });
 
       return {
         unlock,
+        startBgm,
+        setBgmMode,
+        stopBgm,
         coin() {
           playTone(987.77, 0, 0.085, 'square', 0.085);
           playTone(1318.51, 0.075, 0.24, 'square', 0.09);
@@ -746,6 +807,31 @@
           [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
             playTone(f, i * 0.055, 0.11, 'square', 0.075);
             playTone(f * 0.5, i * 0.055, 0.11, 'triangle', 0.05);
+          });
+        },
+        oneUp() {
+          [1318.51, 1567.98, 2637.02, 2093.0, 2349.32, 3135.96].forEach((f, i) => {
+            playTone(f, i * 0.065, 0.11, 'square', 0.068);
+          });
+        },
+        pipe() {
+          // Iconic classic Mario descending 3-pulse warp pipe swoosh
+          [0, 0.13, 0.26].forEach((offset) => {
+            playTone(460, offset, 0.055, 'square', 0.075, 290);
+            playTone(290, offset + 0.05, 0.065, 'square', 0.07, 140);
+          });
+        },
+        stageClear() {
+          [
+            [523.25, 0.00, 0.10],
+            [659.25, 0.09, 0.10],
+            [783.99, 0.18, 0.10],
+            [1046.5, 0.27, 0.16],
+            [783.99, 0.44, 0.10],
+            [1046.5, 0.54, 0.28],
+          ].forEach(([f, t, d]) => {
+            playTone(f, t, d, 'square', 0.072);
+            playTone(f * 0.5, t, d, 'triangle', 0.045);
           });
         },
         bump() {
@@ -785,7 +871,7 @@
       };
     })();
 
-    // Core 0DAY RUSH Engine (1:1 faithful port of Coin Rush)
+    // Core 0DAY RUSH Engine (with Enterable Green Warp Pipes + Underground Coin Vault + 1-UP Shield)
     const W = 760, H = 300, GROUND_Y = 248;
     const GRAVITY = 0.62, JUMP_VY = -11.3, DOUBLE_JUMP_VY = -10.0;
     const canvas = $('coinRushCanvas');
@@ -793,14 +879,29 @@
     ctx.imageSmoothingEnabled = false;
 
     let running = false, rafId = null, lastTs = 0;
-    let worldScroll = 0, speed = 4.6, score = 0, runCoins = 0, runStomped = 0, stompCombo = 1, starTimer = 0, frameTick = 0;
-    let hero = null, blocks = [], coins = [], stars = [], enemies = [], popups = [], sparks = [];
-    let spawnCooldown = 0, blockCooldown = 0, coinCooldown = 0, qBlockCounter = 0;
+    let worldScroll = 0, speed = 4.6, score = 0, runCoins = 0, runStomped = 0, stompCombo = 1;
+    let starTimer = 0, invulnTimer = 0, hasShield = false, frameTick = 0;
+    let inVault = false, vaultTimer = 0, vaultFlash = 0;
+    let downHeld = false;
+    let warpState = null; // { phase: 'entering' | 'exiting', pipe, progress, targetVault }
+
+    let hero = null, blocks = [], pipes = [], coins = [], stars = [], mushrooms = [], enemies = [], popups = [], sparks = [];
+    let spawnCooldown = 0, blockCooldown = 0, coinCooldown = 0, pipeCooldown = 0, qBlockCounter = 0;
 
     function syncBadges() {
       $('rushHiBadge').textContent = `历史最高 ${String(state.hiScore).padStart(5, '0')}`;
       $('rushTotalStompBadge').textContent = `累计踩扁 403: ${state.totalStomped}`;
       $('rushHiScore').textContent = String(state.hiScore).padStart(5, '0');
+      const wb = $('rushWorldBadge');
+      if (wb) {
+        if (inVault) {
+          wb.textContent = 'WORLD 1-2 · SECRET VAULT (2x)';
+          wb.className = 'badge badge-gold';
+        } else {
+          wb.textContent = 'WORLD 1-1 · OVERWORLD';
+          wb.className = 'badge badge-blue';
+        }
+      }
     }
 
     function updateHUD() {
@@ -809,42 +910,61 @@
       $('rushCoins').textContent = String(runCoins);
       $('rushStomped').textContent = String(runStomped);
       const buffEl = $('rushBuffText');
-      if (starTimer > 0) {
+      if (inVault) {
+        buffEl.textContent = `VAULT ${Math.ceil(vaultTimer)}s`;
+        buffEl.classList.add('star-active');
+      } else if (starTimer > 0) {
         buffEl.textContent = `STAR ${starTimer.toFixed(1)}s`;
         buffEl.classList.add('star-active');
+      } else if (hasShield) {
+        buffEl.textContent = `1-UP SHIELD`;
+        buffEl.classList.remove('star-active');
       } else {
         buffEl.textContent = `COMBO x${stompCombo}`;
         buffEl.classList.remove('star-active');
+      }
+
+      // Highlight the "钻管道 (↓)" button when hero is standing on an enterable green pipe!
+      const pipeBtn = $('btnRushPipe');
+      if (pipeBtn) {
+        const onPipe = !!getEnterablePipeUnderHero();
+        pipeBtn.classList.toggle('btn-gold', onPipe);
       }
     }
 
     function resetRunState() {
       worldScroll = 0; speed = 4.6; score = 0; runCoins = 0; runStomped = 0;
-      stompCombo = 1; starTimer = 0; frameTick = 0;
-      hero = { x: 108, y: GROUND_Y - 30, w: 28, h: 30, vy: 0, grounded: true, jumpsLeft: 2, runPhase: 0 };
-      blocks = []; coins = []; stars = []; enemies = []; popups = []; sparks = [];
-      spawnCooldown = 48; blockCooldown = 68; coinCooldown = 26; qBlockCounter = 0;
+      stompCombo = 1; starTimer = 0; invulnTimer = 0; hasShield = false; frameTick = 0;
+      inVault = false; vaultTimer = 0; vaultFlash = 0; warpState = null; downHeld = false;
+      hero = { x: 108, y: GROUND_Y - 30, w: 28, h: 30, vy: 0, grounded: true, jumpsLeft: 2, runPhase: 0, standingPipe: null };
+      blocks = []; pipes = []; coins = []; stars = []; mushrooms = []; enemies = []; popups = []; sparks = [];
+      spawnCooldown = 55; blockCooldown = 68; coinCooldown = 26; pipeCooldown = 140; qBlockCounter = 0;
+      // Place an inviting enterable pipe in idle preview so player immediately sees it!
+      pipes.push({ x: 540, y: GROUND_Y - 44, w: 46, h: 44, enterable: true, used: false });
       updateHUD();
+      syncBadges();
     }
 
     function stopLoop() {
       if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
       running = false;
+      soundFX.stopBgm();
     }
 
     function startRun() {
       stopLoop();
       resetRunState();
-      syncBadges();
       running = true;
       $('coinRushOverlay').classList.add('hidden');
+      soundFX.unlock();
       soundFX.coin();
+      soundFX.startBgm('overworld');
       lastTs = performance.now();
       rafId = requestAnimationFrame(loop);
     }
 
     function addPopup(x, y, text, color = '#fde047') {
-      popups.push({ x, y, text, color, life: 42 });
+      popups.push({ x, y, text, color, life: 45 });
     }
     function addSparks(x, y, color, count = 8) {
       for (let i = 0; i < count; i++) {
@@ -859,12 +979,13 @@
       }
     }
     function addScore(pts) {
-      score += pts;
+      const gained = inVault ? pts * 2 : pts;
+      score += gained;
       if (Math.floor(score) > state.hiScore) {
         state.hiScore = Math.floor(score);
         try { localStorage.setItem('icebyte_rush_hiscore', String(state.hiScore)); } catch (_) {}
       }
-      return pts;
+      return gained;
     }
     function recordStomp() {
       runStomped += 1;
@@ -873,12 +994,112 @@
       $('rushTotalStompBadge').textContent = `累计踩扁 403: ${state.totalStomped}`;
     }
 
+    function getEnterablePipeUnderHero() {
+      if (!hero || warpState || !hero.standingPipe) return null;
+      const p = hero.standingPipe;
+      if (!p.enterable || p.used) return null;
+      const centerX = hero.x + hero.w / 2;
+      if (centerX >= p.x - 4 && centerX <= p.x + p.w + 4) return p;
+      return null;
+    }
+
+    function tryEnterPipe() {
+      if (!running || warpState) return false;
+      const p = getEnterablePipeUnderHero();
+      if (!p) return false;
+      p.used = true;
+      hero.x = Math.round(p.x + (p.w - hero.w) / 2);
+      hero.vy = 0;
+      warpState = {
+        phase: 'entering',
+        pipe: p,
+        progress: 0,
+        startY: hero.y,
+        targetVault: !inVault,
+      };
+      soundFX.pipe();
+      addPopup(p.x + p.w / 2, p.y - 16, inVault ? 'EXIT WARP!' : 'WARP ZONE!', '#4ade80');
+      addSparks(p.x + p.w / 2, p.y, '#4ade80', 14);
+      return true;
+    }
+
+    function enterBonusVault() {
+      inVault = true;
+      vaultTimer = 8.5;
+      vaultFlash = 1.0;
+      enemies = [];
+      pipes = [];
+      blocks = [];
+      coins = [];
+      stars = [];
+      mushrooms = [];
+      soundFX.setBgmMode('underground');
+      syncBadges();
+
+      // Drop hero in from upper-left with generous coin waves & bonus ? blocks
+      hero.x = 108;
+      hero.y = 48;
+      hero.vy = 1.2;
+      hero.grounded = false;
+      hero.jumpsLeft = 2;
+      hero.standingPipe = null;
+
+      // Immediate coin carpet + rich underground blocks
+      for (let w = 0; w < 3; w++) {
+        const baseX = 250 + w * 210;
+        for (let i = 0; i < 6; i++) {
+          coins.push({ x: baseX + i * 26, y: 185 - Math.sin((i / 5) * Math.PI) * 32, r: 9, spin: i * 0.4 });
+          coins.push({ x: baseX + i * 26, y: 145 - Math.sin((i / 5) * Math.PI) * 26, r: 9, spin: i * 0.4 + 1 });
+        }
+      }
+      blocks.push({ x: 370, y: 138, w: 32, h: 32, used: false, bump: 0, hasMushroom: !hasShield, hasStar: hasShield });
+      blocks.push({ x: 640, y: 138, w: 32, h: 32, used: false, bump: 0, hasStar: true });
+      addPopup(220, 104, 'SECRET COIN VAULT 2x!', '#fde047');
+    }
+
+    function exitBonusVault() {
+      inVault = false;
+      vaultTimer = 0;
+      vaultFlash = 1.0;
+      enemies = [];
+      blocks = [];
+      coins = [];
+      stars = [];
+      mushrooms = [];
+      // Place exit pipe right under hero & animate popping UP out of it!
+      const exitPipe = { x: 99, y: GROUND_Y - 46, w: 46, h: 46, enterable: false, used: true };
+      pipes = [exitPipe];
+      hero.x = 108;
+      hero.y = exitPipe.y + 4;
+      hero.vy = 0;
+      hero.grounded = true;
+      hero.standingPipe = exitPipe;
+      warpState = {
+        phase: 'exiting',
+        pipe: exitPipe,
+        progress: 0,
+        startY: exitPipe.y + 4,
+        endY: exitPipe.y - hero.h,
+      };
+      invulnTimer = 2.4;
+      soundFX.setBgmMode('overworld');
+      soundFX.pipe();
+      soundFX.stageClear();
+      const clearPts = addScore(500);
+      addPopup(140, exitPipe.y - 26, `VAULT CLEAR +${clearPts}`, '#4ade80');
+      addSparks(122, exitPipe.y, '#fde047', 18);
+      spawnCooldown = 70;
+      pipeCooldown = 210;
+      syncBadges();
+    }
+
     function doJump() {
       if (!running) { startRun(); return; }
-      if (!hero) return;
+      if (!hero || warpState) return;
       if (hero.grounded) {
         hero.vy = JUMP_VY;
         hero.grounded = false;
+        hero.standingPipe = null;
         hero.jumpsLeft = 1;
         soundFX.jump(false);
         addSparks(hero.x + hero.w / 2, hero.y + hero.h, '#fef08a', 6);
@@ -890,7 +1111,7 @@
       }
     }
     function cutJump() {
-      if (running && hero && hero.vy < -4.6) hero.vy *= 0.58;
+      if (running && hero && !warpState && hero.vy < -4.6) hero.vy *= 0.58;
     }
 
     function triggerGameOver(reason) {
@@ -901,7 +1122,7 @@
       $('coinRushOverlay').classList.remove('hidden');
       $('rushOvEyebrow').textContent = 'GAME OVER · 稍后再战';
       $('rushOvTitle').textContent = reason === 'WAF' ? '撞上 WAF 火焰球啦！' : '被 403 拦截板栗仔撞倒了！';
-      $('rushOvDesc').textContent = '小提示：踩在 403 头顶可弹跳连击，顶 ? 砖拿到无敌星可以直接撞飞一切！';
+      $('rushOvDesc').textContent = '技巧：跳上绿色管道按 ↓ 可钻进地下金币密室（双倍积分），顶 ? 砖出绿蘑菇护盾能挡一次伤害！';
       const statsEl = $('rushOvStats');
       statsEl.classList.remove('hidden');
       statsEl.innerHTML = `
@@ -913,19 +1134,58 @@
     }
 
     function spawnEntities(dtScale) {
+      if (inVault) {
+        // Underground Secret Vault: non-stop double-value coins & ? blocks, ZERO enemies!
+        coinCooldown -= dtScale;
+        if (coinCooldown <= 0) {
+          const baseY = 166 + Math.floor(Math.random() * 44);
+          for (let i = 0; i < 5; i++) {
+            coins.push({ x: W + 24 + i * 26, y: baseY - Math.sin((i / 4) * Math.PI) * 34, r: 9, spin: i * 0.5 });
+          }
+          coinCooldown = 42;
+        }
+        blockCooldown -= dtScale;
+        if (blockCooldown <= 0) {
+          blocks.push({ x: W + 40, y: 142, w: 32, h: 32, used: false, bump: 0, hasStar: Math.random() < 0.45 });
+          blockCooldown = 110;
+        }
+        return;
+      }
+
+      // Overworld: Floating ? Question Blocks & Bricks
       blockCooldown -= dtScale;
       if (blockCooldown <= 0) {
         qBlockCounter += 1;
         const bx = W + 40;
-        const by = 144 + Math.floor(Math.random() * 24);
-        const hasStar = qBlockCounter % 3 === 0 || Math.random() < 0.34;
-        blocks.push({ x: bx, y: by, w: 32, h: 32, used: false, bump: 0, hasStar });
+        const by = 140 + Math.floor(Math.random() * 24);
+        const hasMushroom = !hasShield && qBlockCounter % 4 === 2;
+        const hasStar = !hasMushroom && (qBlockCounter % 3 === 0 || Math.random() < 0.30);
+        blocks.push({ x: bx, y: by, w: 32, h: 32, used: false, bump: 0, hasStar, hasMushroom });
         if (Math.random() < 0.45) {
-          blocks.push({ x: bx + 34, y: by, w: 32, h: 32, used: false, bump: 0, isBrick: true, hasStar: false });
+          blocks.push({ x: bx + 34, y: by, w: 32, h: 32, used: false, bump: 0, isBrick: true, hasStar: false, hasMushroom: false });
         }
         blockCooldown = 135 + Math.random() * 85;
       }
 
+      // Overworld: Interactive Foreground Green Warp Pipes!
+      pipeCooldown -= dtScale;
+      if (pipeCooldown <= 0) {
+        const ph = 40 + Math.floor(Math.random() * 16);
+        const enterable = Math.random() < 0.78;
+        pipes.push({
+          x: W + 50,
+          y: GROUND_Y - ph,
+          w: 46,
+          h: ph,
+          enterable,
+          used: false,
+        });
+        // Avoid spawning a ground enemy right inside the pipe
+        spawnCooldown = Math.max(spawnCooldown, 34);
+        pipeCooldown = 190 + Math.random() * 115;
+      }
+
+      // Overworld: Collectible Coin Arcs
       coinCooldown -= dtScale;
       if (coinCooldown <= 0) {
         const arcCount = 3 + Math.floor(Math.random() * 3);
@@ -937,28 +1197,64 @@
         coinCooldown = 80 + Math.random() * 65;
       }
 
+      // Overworld: Enemies (403 Goomba & WAF Fireball)
       spawnCooldown -= dtScale;
       if (spawnCooldown <= 0) {
         const isFire = score > 160 && Math.random() < 0.36;
         if (isFire) {
-          const baseY = GROUND_Y - 34 - Math.floor(Math.random() * 34);
+          const baseY = GROUND_Y - 36 - Math.floor(Math.random() * 36);
           enemies.push({ kind: 'WAF', x: W + 36, y: baseY, baseY, w: 28, h: 26, vx: 1.55 + Math.random() * 0.8, phase: Math.random() * Math.PI * 2, squashed: 0, dodged: false });
         } else {
           enemies.push({ kind: '403', x: W + 36, y: GROUND_Y - 30, w: 30, h: 30, vx: 0.75 + Math.random() * 0.65, phase: Math.random() * Math.PI * 2, squashed: 0, dodged: false });
         }
         const trim = Math.min(36, score / 75);
-        spawnCooldown = Math.max(46, 94 - trim + Math.random() * 44);
+        spawnCooldown = Math.max(48, 96 - trim + Math.random() * 44);
       }
     }
 
     function update(dt) {
       const dtScale = Math.min(2.0, dt / 16.6667);
       frameTick += dtScale;
+      if (vaultFlash > 0) vaultFlash = Math.max(0, vaultFlash - dt / 380);
+
+      // Handle smooth Warp Pipe entry / exit animation!
+      if (warpState) {
+        warpState.progress += dt / 460;
+        if (warpState.phase === 'entering') {
+          const p = Math.min(1, warpState.progress);
+          hero.y = warpState.startY + p * (hero.h + 8);
+          if (warpState.progress >= 1) {
+            const goVault = warpState.targetVault;
+            warpState = null;
+            if (goVault) enterBonusVault();
+            else exitBonusVault();
+          }
+        } else if (warpState.phase === 'exiting') {
+          const p = Math.min(1, warpState.progress);
+          hero.y = warpState.startY + (warpState.endY - warpState.startY) * p;
+          if (warpState.progress >= 1) {
+            hero.y = warpState.endY;
+            warpState = null;
+          }
+        }
+        updateHUD();
+        return;
+      }
+
+      if (inVault) {
+        vaultTimer -= dt / 1000;
+        if (vaultTimer <= 0) {
+          exitBonusVault();
+          return;
+        }
+      }
+
       const baseSpeed = Math.min(7.8, 4.6 + score / 1100);
       if (starTimer > 0) starTimer = Math.max(0, starTimer - dt / 1000);
-      speed = starTimer > 0 ? baseSpeed * 1.32 : baseSpeed;
+      if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt / 1000);
+      speed = inVault ? 5.2 : (starTimer > 0 ? baseSpeed * 1.32 : baseSpeed);
       worldScroll += speed * dtScale;
-      score += 0.22 * dtScale * (starTimer > 0 ? 1.5 : 1);
+      score += 0.22 * dtScale * (starTimer > 0 ? 1.5 : 1) * (inVault ? 2 : 1);
 
       spawnEntities(dtScale);
 
@@ -967,12 +1263,37 @@
       hero.vy += GRAVITY * dtScale;
       hero.y += hero.vy * dtScale;
       hero.grounded = false;
+      hero.standingPipe = null;
+
       if (hero.y + hero.h >= GROUND_Y) {
         hero.y = GROUND_Y - hero.h;
         hero.vy = 0;
         hero.grounded = true;
         hero.jumpsLeft = 2;
       }
+
+      // Update Foreground Green Warp Pipes (solid top landing + auto-enter if holding ↓/S!)
+      for (let i = pipes.length - 1; i >= 0; i--) {
+        const p = pipes[i];
+        p.x -= speed * dtScale;
+
+        const overlapX = hero.x + hero.w - 4 > p.x && hero.x + 4 < p.x + p.w;
+        if (overlapX && hero.vy >= 0 && prevBottom <= p.y + 12 && hero.y + hero.h >= p.y) {
+          hero.y = p.y - hero.h;
+          hero.vy = 0;
+          hero.grounded = true;
+          hero.jumpsLeft = 2;
+          hero.standingPipe = p;
+        }
+
+        if (p.x + p.w < -60) pipes.splice(i, 1);
+      }
+
+      // If player holds ↓ / S while standing on an enterable pipe, smoothly dive right in!
+      if (downHeld && getEnterablePipeUnderHero()) {
+        if (tryEnterPipe()) return;
+      }
+
       if (hero.grounded) hero.runPhase += speed * 0.085 * dtScale;
 
       if (starTimer > 0 && Math.random() < 0.45) {
@@ -980,6 +1301,7 @@
         addSparks(hero.x + 6, hero.y + hero.h * 0.5, starColors[Math.floor(Math.random() * starColors.length)], 1);
       }
 
+      // Update Floating Blocks
       for (let i = blocks.length - 1; i >= 0; i--) {
         const b = blocks[i];
         b.x -= speed * dtScale;
@@ -992,7 +1314,12 @@
             b.bump = 11;
             if (!b.used) {
               b.used = true;
-              if (b.hasStar) {
+              if (b.hasMushroom) {
+                soundFX.powerup();
+                mushrooms.push({ x: b.x + 4, y: b.y - 26, w: 24, h: 24, vx: 1.5, vy: -5.0 });
+                addPopup(b.x + 16, b.y - 12, '1-UP SHIELD!', '#4ade80');
+                addSparks(b.x + 16, b.y, '#4ade80', 12);
+              } else if (b.hasStar) {
                 soundFX.powerup();
                 stars.push({ x: b.x + 4, y: b.y - 26, w: 24, h: 24, vx: 2.0, vy: -6.2 });
                 addPopup(b.x + 16, b.y - 12, '0DAY STAR!', '#fde047');
@@ -1017,6 +1344,26 @@
         if (b.x + b.w < -40) blocks.splice(i, 1);
       }
 
+      // Update 1-UP Shield Mushrooms
+      for (let i = mushrooms.length - 1; i >= 0; i--) {
+        const m = mushrooms[i];
+        m.x += (m.vx - speed * 0.5) * dtScale;
+        m.vy += 0.42 * dtScale;
+        m.y += m.vy * dtScale;
+        if (m.y + m.h >= GROUND_Y) { m.y = GROUND_Y - m.h; m.vy = 0; }
+        if (hero.x < m.x + m.w && hero.x + hero.w > m.x && hero.y < m.y + m.h && hero.y + hero.h > m.y) {
+          hasShield = true;
+          soundFX.oneUp();
+          const pts = addScore(200);
+          addPopup(hero.x + 14, hero.y - 14, `1-UP SHIELD +${pts}`, '#4ade80');
+          addSparks(hero.x + 14, hero.y + 14, '#4ade80', 16);
+          mushrooms.splice(i, 1);
+          continue;
+        }
+        if (m.x + m.w < -40 || m.x > W + 80) mushrooms.splice(i, 1);
+      }
+
+      // Update Super Stars
       for (let i = stars.length - 1; i >= 0; i--) {
         const s = stars[i];
         s.x += (s.vx - speed * 0.45) * dtScale;
@@ -1035,13 +1382,14 @@
         if (s.x + s.w < -40 || s.x > W + 80) stars.splice(i, 1);
       }
 
+      // Update Coins
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         c.x -= speed * dtScale;
         c.spin += 0.18 * dtScale;
         const dx = (hero.x + hero.w / 2) - c.x;
         const dy = (hero.y + hero.h / 2) - c.y;
-        if (dx * dx + dy * dy < 23 * 23) {
+        if (dx * dx + dy * dy < 24 * 24) {
           runCoins += 1;
           const pts = addScore(50);
           soundFX.coin();
@@ -1053,6 +1401,7 @@
         if (c.x < -30) coins.splice(i, 1);
       }
 
+      // Update Enemies
       for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
         if (e.squashed > 0) {
@@ -1099,6 +1448,17 @@
             addSparks(e.x + e.w / 2, e.y + e.h - 4, '#fb923c', 12);
             continue;
           }
+          if (invulnTimer > 0) continue;
+          if (hasShield) {
+            hasShield = false;
+            invulnTimer = 1.6;
+            hero.vy = -7.5;
+            soundFX.bump();
+            addPopup(hero.x + 14, hero.y - 16, 'SHIELD SAVED!', '#4ade80');
+            addSparks(hero.x + hero.w / 2, hero.y + hero.h / 2, '#4ade80', 16);
+            enemies.splice(i, 1);
+            continue;
+          }
           addSparks(hero.x + hero.w / 2, hero.y + hero.h / 2, '#ef4444', 18);
           triggerGameOver(e.kind);
           return;
@@ -1131,12 +1491,65 @@
       ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     }
 
+    function drawHeroSprite() {
+      if (!hero) return;
+      if (invulnTimer > 0 && Math.floor(frameTick / 4) % 2 === 0 && !warpState) return;
+      const hx = Math.round(hero.x), hy = Math.round(hero.y);
+      const rainbow = ['#facc15', '#4ade80', '#38bdf8', '#f43f5e', '#c084fc'];
+      const bodyGold = starTimer > 0 ? rainbow[Math.floor(frameTick / 3) % rainbow.length] : '#facc15';
+
+      if (starTimer > 0 || hasShield) {
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        drawPixelRect(hx - 4, hy - 4, hero.w + 8, hero.h + 8, starTimer > 0 ? bodyGold : '#4ade80');
+        ctx.restore();
+      }
+      drawPixelRect(hx + 4, hy, 20, 6, '#dc2626');
+      drawPixelRect(hx + 2, hy + 4, 26, 4, '#ef4444');
+      drawPixelRect(hx + 12, hy + 1, 5, 4, '#fffbeb');
+      drawPixelRect(hx + 2, hy + 8, 24, 16, '#78350f');
+      drawPixelRect(hx + 4, hy + 9, 20, 14, bodyGold);
+      drawPixelRect(hx + 6, hy + 10, 4, 8, '#fef9c3');
+      drawPixelRect(hx + 14, hy + 11, 3, 5, '#111827');
+      drawPixelRect(hx + 20, hy + 11, 3, 5, '#111827');
+      const legSwing = hero.grounded && !warpState ? Math.round(Math.sin(hero.runPhase) * 4) : 3;
+      drawPixelRect(hx + 6 + legSwing, hy + 24, 7, 6, '#1d4ed8');
+      drawPixelRect(hx + 16 - legSwing, hy + 24, 7, 6, '#1e40af');
+    }
+
+    function drawForegroundPipe(p) {
+      const px = Math.round(p.x), py = Math.round(p.y);
+      const glow = p.enterable && !p.used && Math.floor(frameTick / 12) % 2 === 0;
+      // Pipe Lip
+      drawPixelRect(px - 4, py, p.w + 8, 13, '#14532d');
+      drawPixelRect(px - 2, py + 2, p.w + 4, 9, glow ? '#4ade80' : '#22c55e');
+      drawPixelRect(px + 2, py + 2, 7, 9, '#bbf7d0');
+      drawPixelRect(px + p.w - 8, py + 2, 5, 9, '#15803d');
+      // Pipe Shaft
+      drawPixelRect(px, py + 13, p.w, p.h - 13, '#14532d');
+      drawPixelRect(px + 2, py + 13, p.w - 4, p.h - 13, '#16a34a');
+      drawPixelRect(px + 6, py + 13, 6, p.h - 13, '#4ade80');
+      drawPixelRect(px + p.w - 9, py + 13, 5, p.h - 13, '#15803d');
+
+      // Bobbing "↓ PIPE" indicator above enterable pipes
+      if (p.enterable && !p.used) {
+        const bob = Math.round(Math.sin(frameTick * 0.14) * 3);
+        const tagY = py - 18 + bob;
+        drawPixelRect(px + 2, tagY, 42, 13, '#14532d');
+        drawPixelRect(px + 3, tagY + 1, 40, 11, '#22c55e');
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 8px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('↓IN', px + p.w / 2, tagY + 9);
+      }
+    }
+
     function renderFrame() {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const dark = inVault || document.documentElement.getAttribute('data-theme') === 'dark';
       const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
       if (dark) {
-        grad.addColorStop(0, '#090d22');
-        grad.addColorStop(1, '#1a224d');
+        grad.addColorStop(0, inVault ? '#070a1c' : '#090d22');
+        grad.addColorStop(1, inVault ? '#1c194a' : '#1a224d');
       } else {
         grad.addColorStop(0, '#38bdf8');
         grad.addColorStop(1, '#bae6fd');
@@ -1145,15 +1558,22 @@
       ctx.fillRect(0, 0, W, H);
 
       if (dark) {
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 20; i++) {
           const sx = ((i * 97 - worldScroll * 0.15) % (W + 40) + (W + 40)) % (W + 40) - 20;
-          const sy = 18 + (i * 43) % 130;
+          const sy = 22 + (i * 43) % 130;
           const twinkle = (Math.sin(frameTick * 0.12 + i) > 0) ? 4 : 2;
-          drawPixelRect(sx, sy, twinkle, twinkle, i % 3 === 0 ? '#fde047' : '#e2e8f0');
+          drawPixelRect(sx, sy, twinkle, twinkle, (inVault || i % 3 === 0) ? '#fde047' : '#e2e8f0');
         }
-        for (let x = -((worldScroll * 0.3) % 32); x < W; x += 32) {
-          drawPixelRect(x, 0, 30, 12, '#1e293b');
-          drawPixelRect(x, 12, 32, 2, '#475569');
+        // Underground Castle Brick Ceiling
+        for (let x = -((worldScroll * 0.35) % 32); x < W; x += 32) {
+          drawPixelRect(x, 0, 30, 14, inVault ? '#312e81' : '#1e293b');
+          drawPixelRect(x, 14, 32, 2, inVault ? '#6366f1' : '#475569');
+        }
+        if (inVault) {
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+          ctx.font = 'bold 11px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`★ SECRET UNDERGROUND VAULT · 2x COINS (${Math.ceil(vaultTimer)}s) ★`, W / 2, 34);
         }
       } else {
         for (let i = 0; i < 4; i++) {
@@ -1165,34 +1585,27 @@
         }
       }
 
-      for (let i = 0; i < 5; i++) {
-        const hx = ((i * 220 - worldScroll * 0.35) % (W + 220) + (W + 220)) % (W + 220) - 120;
-        drawPixelRect(hx + 24, GROUND_Y - 48, 72, 48, dark ? '#14532d' : '#4ade80');
-        drawPixelRect(hx + 8, GROUND_Y - 30, 104, 30, dark ? '#166534' : '#22c55e');
-        drawPixelRect(hx + 34, GROUND_Y - 36, 12, 8, dark ? '#22c55e' : '#86efac');
+      if (!inVault) {
+        for (let i = 0; i < 5; i++) {
+          const hx = ((i * 220 - worldScroll * 0.35) % (W + 220) + (W + 220)) % (W + 220) - 120;
+          drawPixelRect(hx + 24, GROUND_Y - 48, 72, 48, dark ? '#14532d' : '#4ade80');
+          drawPixelRect(hx + 8, GROUND_Y - 30, 104, 30, dark ? '#166534' : '#22c55e');
+          drawPixelRect(hx + 34, GROUND_Y - 36, 12, 8, dark ? '#22c55e' : '#86efac');
+        }
       }
 
-      for (let i = 0; i < 3; i++) {
-        const px = ((i * 310 + 180 - worldScroll * 0.55) % (W + 260) + (W + 260)) % (W + 260) - 80;
-        const ph = 34 + (i % 2) * 16;
-        drawPixelRect(px - 4, GROUND_Y - ph, 40, 12, '#14532d');
-        drawPixelRect(px - 2, GROUND_Y - ph + 2, 36, 8, '#22c55e');
-        drawPixelRect(px + 2, GROUND_Y - ph + 2, 6, 8, '#86efac');
-        drawPixelRect(px, GROUND_Y - ph + 12, 32, ph - 12, '#14532d');
-        drawPixelRect(px + 2, GROUND_Y - ph + 12, 28, ph - 12, '#16a34a');
-        drawPixelRect(px + 5, GROUND_Y - ph + 12, 5, ph - 12, '#4ade80');
-      }
-
-      drawPixelRect(0, GROUND_Y, W, 6, dark ? '#f59e0b' : '#22c55e');
-      drawPixelRect(0, GROUND_Y + 6, W, H - GROUND_Y - 6, dark ? '#1e293b' : '#9a3412');
+      // Ground Bricks
+      drawPixelRect(0, GROUND_Y, W, 6, inVault ? '#facc15' : (dark ? '#f59e0b' : '#22c55e'));
+      drawPixelRect(0, GROUND_Y + 6, W, H - GROUND_Y - 6, inVault ? '#1e1b4b' : (dark ? '#1e293b' : '#9a3412'));
       const brickW = 32;
       const offset = worldScroll % brickW;
       for (let x = -offset; x < W + brickW; x += brickW) {
-        drawPixelRect(x + 2, GROUND_Y + 8, brickW - 4, 18, dark ? '#334155' : '#c2410c');
-        drawPixelRect(x + 2, GROUND_Y + 8, brickW - 4, 3, dark ? '#475569' : '#fb923c');
-        drawPixelRect(x - 14, GROUND_Y + 30, brickW - 4, 18, dark ? '#273449' : '#b45309');
+        drawPixelRect(x + 2, GROUND_Y + 8, brickW - 4, 18, inVault ? '#312e81' : (dark ? '#334155' : '#c2410c'));
+        drawPixelRect(x + 2, GROUND_Y + 8, brickW - 4, 3, inVault ? '#6366f1' : (dark ? '#475569' : '#fb923c'));
+        drawPixelRect(x - 14, GROUND_Y + 30, brickW - 4, 18, inVault ? '#252164' : (dark ? '#273449' : '#b45309'));
       }
 
+      // Floating Blocks
       for (const b of blocks) {
         const by = b.y - b.bump;
         if (b.isBrick) {
@@ -1226,6 +1639,7 @@
         }
       }
 
+      // Coins
       for (const c of coins) {
         const w = Math.max(4, Math.round(Math.abs(Math.cos(c.spin)) * 16));
         const cx = Math.round(c.x - w / 2);
@@ -1238,6 +1652,18 @@
         }
       }
 
+      // 1-UP Green Mushrooms
+      for (const m of mushrooms) {
+        drawPixelRect(m.x + 4, m.y, 16, 4, '#14532d');
+        drawPixelRect(m.x + 1, m.y + 4, 22, 9, '#16a34a');
+        drawPixelRect(m.x + 4, m.y + 4, 5, 5, '#ffffff');
+        drawPixelRect(m.x + 15, m.y + 5, 4, 4, '#ffffff');
+        drawPixelRect(m.x + 6, m.y + 13, 12, 10, '#fde68a');
+        drawPixelRect(m.x + 9, m.y + 15, 2, 4, '#111827');
+        drawPixelRect(m.x + 14, m.y + 15, 2, 4, '#111827');
+      }
+
+      // Super Stars
       for (const s of stars) {
         const pulse = Math.floor(frameTick / 4) % 2 === 0;
         drawPixelRect(s.x + 8, s.y, 8, 22, pulse ? '#fde047' : '#fef08a');
@@ -1247,6 +1673,7 @@
         drawPixelRect(s.x + 14, s.y + 9, 2, 5, '#1e1b18');
       }
 
+      // Enemies
       for (const e of enemies) {
         if (e.kind === '403') {
           if (e.squashed > 0) {
@@ -1287,27 +1714,18 @@
         }
       }
 
-      if (hero) {
-        const hx = Math.round(hero.x), hy = Math.round(hero.y);
-        const rainbow = ['#facc15', '#4ade80', '#38bdf8', '#f43f5e', '#c084fc'];
-        const bodyGold = starTimer > 0 ? rainbow[Math.floor(frameTick / 3) % rainbow.length] : '#facc15';
-        if (starTimer > 0) {
-          ctx.save();
-          ctx.globalAlpha = 0.35;
-          drawPixelRect(hx - 4, hy - 4, hero.w + 8, hero.h + 8, bodyGold);
-          ctx.restore();
-        }
-        drawPixelRect(hx + 4, hy, 20, 6, '#dc2626');
-        drawPixelRect(hx + 2, hy + 4, 26, 4, '#ef4444');
-        drawPixelRect(hx + 12, hy + 1, 5, 4, '#fffbeb');
-        drawPixelRect(hx + 2, hy + 8, 24, 16, '#78350f');
-        drawPixelRect(hx + 4, hy + 9, 20, 14, bodyGold);
-        drawPixelRect(hx + 6, hy + 10, 4, 8, '#fef9c3');
-        drawPixelRect(hx + 14, hy + 11, 3, 5, '#111827');
-        drawPixelRect(hx + 20, hy + 11, 3, 5, '#111827');
-        const legSwing = hero.grounded ? Math.round(Math.sin(hero.runPhase) * 4) : 3;
-        drawPixelRect(hx + 6 + legSwing, hy + 24, 7, 6, '#1d4ed8');
-        drawPixelRect(hx + 16 - legSwing, hy + 24, 7, 6, '#1e40af');
+      // Layering magic: when entering/exiting a pipe, draw Hero BEHIND the pipe rim so hero cleanly slides inside!
+      if (warpState) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, warpState.pipe.y);
+        ctx.clip();
+        drawHeroSprite();
+        ctx.restore();
+        for (const p of pipes) drawForegroundPipe(p);
+      } else {
+        for (const p of pipes) drawForegroundPipe(p);
+        drawHeroSprite();
       }
 
       for (const sp of sparks) drawPixelRect(sp.x, sp.y, sp.size, sp.size, sp.color);
@@ -1322,6 +1740,15 @@
         ctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
         ctx.restore();
       }
+
+      // Warp transition flash veil
+      if (vaultFlash > 0) {
+        ctx.save();
+        ctx.globalAlpha = vaultFlash * 0.55;
+        ctx.fillStyle = inVault ? '#090d22' : '#fef08a';
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
     }
 
     function loop(ts) {
@@ -1333,7 +1760,7 @@
       if (running) rafId = requestAnimationFrame(loop);
     }
 
-    // Theme & Sound Controls
+    // Theme, SFX & BGM Controls
     function applyTheme(t) {
       state.theme = t;
       document.documentElement.setAttribute('data-theme', t);
@@ -1350,6 +1777,11 @@
       $('btnSoundToggle').textContent = state.soundOn ? '🔊 音效: 开' : '🔇 音效: 关';
       if (state.soundOn) soundFX.coin();
     });
+    $('btnBgmToggle').addEventListener('click', () => {
+      state.bgmOn = !state.bgmOn;
+      $('btnBgmToggle').textContent = state.bgmOn ? '🎵 BGM: 开' : '🎵 BGM: 关';
+      if (state.bgmOn && running) soundFX.startBgm(inVault ? 'underground' : 'overworld');
+    });
 
     // Game Events
     $('coinRushStageWrap').addEventListener('pointerdown', (e) => {
@@ -1360,12 +1792,22 @@
     $('btnRushStart').addEventListener('click', (e) => { e.stopPropagation(); startRun(); });
     $('btnRushJump').addEventListener('pointerdown', (e) => { e.preventDefault(); doJump(); });
     $('btnRushJump').addEventListener('pointerup', cutJump);
+    $('btnRushPipe').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      downHeld = true;
+      tryEnterPipe();
+    });
+    $('btnRushPipe').addEventListener('pointerup', () => { downHeld = false; });
     $('btnRushRestart').addEventListener('click', startRun);
 
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault();
         if (!e.repeat) doJump();
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault();
+        downHeld = true;
+        tryEnterPipe();
       } else if (e.code === 'KeyR') {
         e.preventDefault();
         startRun();
@@ -1373,13 +1815,14 @@
     });
     window.addEventListener('keyup', (e) => {
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') cutJump();
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') downHeld = false;
     });
 
     // Interactive 3-Brick Smash Strip
     const quips = [
       '叮！+1 金币，今天审计手感不错。',
-      '顶出 1-UP！补丁绕过雷达已预热。',
-      '发现隐藏砖块：二段跳可以稳稳踩上高空 ? 砖！',
+      '提示：跳到绿色管道上面按 ↓ 或 S，就能钻进双倍金币地下密室！',
+      '顶出 1-UP 绿蘑菇护盾，可以多扛一次 403 或 WAF 撞击。',
       'COMBO 达成！按下 Space 去踩扁 403 板栗仔吧。',
       '叮！连顶 5 次触发彩蛋音效，祝你下个 GHSA 秒确认。',
     ];
@@ -1401,7 +1844,6 @@
 
     // Initial Idle Render
     resetRunState();
-    syncBadges();
     applyTheme(state.theme);
   })();
   </script>
